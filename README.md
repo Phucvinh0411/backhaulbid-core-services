@@ -114,3 +114,13 @@ docker build --build-arg MODULE=wallet-service -t backhaulbid-wallet-service .
 docker build --build-arg MODULE=contract-service -t backhaulbid-contract-service .
 ```
 *(Hãy thay đổi cấu hình cổng trong application.yml hoặc biến môi trường khi chạy các container để kết nối liên thông trong Docker Network).*
+
+## NFC eKYC
+
+Identity-service cung cấp phiên QR dưới `/api/v1/representative-verifications/sessions`. `NFC_EKYC_ENABLED` mặc định tắt. Chủ hàng/Chủ xe ghép phiên với app native bằng cùng tài khoản và xác nhận trên web trước khi app nhận quyền gửi dữ liệu NFC.
+
+Server xác thực chữ ký/hash của dữ liệu chip, kiểm tra định dạng và ngày MRZ, giới hạn ảnh, rồi mã hóa tóm tắt danh tính cùng ảnh bằng khóa cấu hình. Bằng chứng có thời hạn lưu; API owner chỉ trả các trường danh tính cần thiết. Raw DG/SOD/MRZ/APDU không được lưu.
+
+`EKYC_AUTO_ACCEPT` quyết định việc tự động chấp nhận. `DISABLED` giữ mọi hồ sơ trong hàng đợi admin. `COMPLETED_ONLY` tự chấp nhận khi toàn bộ bước NFC và sinh trắc trên thiết bị đều đạt và server xác nhận kết luận `COMPLETED`: server ghi `VERIFIED` với phương thức `NFC_AUTO`, không đưa vào hàng đợi admin. `application.yml` mặc định `DISABLED`; Docker Compose mặc định `COMPLETED_ONLY`. Chế độ này **không** kiểm chuỗi chứng chỉ nguồn cấp CCCD (CSCA), và không đối chiếu khuôn mặt hay liveness trên server; kết quả sinh trắc do thiết bị báo và phụ thuộc model đóng gói trong app.
+
+Các cờ kết quả do client gửi không thay thế quyết định server. Khi rollback, tắt `NFC_EKYC_ENABLED` và khởi động lại identity-service; giữ các migration eKYC đã áp dụng trong rollback thông thường.

@@ -14,7 +14,8 @@ COPY identity-service/pom.xml ./identity-service/
 COPY fleet-service/pom.xml ./fleet-service/
 COPY wallet-service/pom.xml ./wallet-service/
 COPY contract-service/pom.xml ./contract-service/
-COPY api-gateway/pom.xml ./api-gateway/
+COPY media-service/pom.xml ./media-service/
+# COPY notification-service/pom.xml ./notification-service/
 
 RUN mvn dependency:go-offline -B --no-transfer-progress
 
@@ -34,8 +35,10 @@ RUN adduser --system --uid 1001 spring
 ARG MODULE=identity-service
 COPY --from=builder --chown=spring:spring /app/${MODULE}/target/*.jar app.jar
 
-USER spring
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
 
+USER spring:spring
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

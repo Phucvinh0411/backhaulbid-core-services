@@ -1,21 +1,23 @@
 server:
-  port: 8082
+  port: ${SERVER_PORT:8082}
+  error:
+    include-message: always
 
 spring:
   application:
     name: fleet-service
 
   # ──────────────────────────────────────────
-  # DataSource Configuration
+  # Docker and CI must supply datasource settings; required values prevent accidental database drift.
   # ──────────────────────────────────────────
   datasource:
-    url: jdbc:postgresql://localhost:5432/backhaulbid_fleet
-    username: backhaulbid
-    password: backhaulbid_secret
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 10
-      minimum-idle: 5
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
       idle-timeout: 30000
       connection-timeout: 20000
 
@@ -25,10 +27,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
     properties:
       hibernate:
-        format_sql: true
+        format_sql: ${SPRING_JPA_SHOW_SQL:false}
+        default_batch_fetch_size: 50
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
   # ──────────────────────────────────────────
@@ -39,4 +42,37 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
     baseline-version: 0
-    validate-on-migrate: true
+    validate-on-migrate: false
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    register-with-eureka: ${EUREKA_ENABLED:true}
+    fetch-registry: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+
+app:
+  media:
+    url: ${MEDIA_SERVICE_URL:http://media-service:8080}
+  internal-token: ${INTERNAL_SERVICE_TOKEN:}
